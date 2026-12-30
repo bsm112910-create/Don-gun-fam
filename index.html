@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>동팸 농구 랭킹</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #0f1115; color: #f3f5f8; margin: 0; padding: 20px; }
+    .box { max-width: 520px; margin: 0 auto; background: #181b22; padding: 16px; border-radius: 12px; }
+    input, button { padding: 10px; border-radius: 8px; border: 1px solid #2a2f3a; font-size: 15px; }
+    input { background: #0f1115; color: #fff; width: 65%; }
+    button { background: #ff7a1a; color: #fff; border: none; font-weight: 700; cursor: pointer; }
+    ul { list-style: none; padding: 0; margin-top: 16px; }
+    li { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; background: #20242d; border-radius: 8px; margin-bottom: 8px; }
+    .del { background: #3a2328; color: #ff8a9b; padding: 6px 10px; font-size: 13px; }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <h2>동팸 농구 선수 명단</h2>
+    <form id="addForm" style="display:flex; gap:8px;">
+      <input id="nameInput" placeholder="선수 이름 입력" required />
+      <button type="submit">추가</button>
+    </form>
+    <ul id="list"></ul>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
+    import {
+      getFirestore, collection, addDoc, deleteDoc, doc, onSnapshot, query, orderBy
+    } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyD70UWJuAxxBSelqXWAkqRZDlKZi2AD3OE",
+      authDomain: "lee-dongun.firebaseapp.com",
+      projectId: "lee-dongun",
+      storageBucket: "lee-dongun.firebasestorage.app",
+      messagingSenderId: "377677113647",
+      appId: "1:377677113647:web:ab7fb683b660da6e8519da"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+    const colRef = collection(db, "players");
+
+    const addForm = document.getElementById("addForm");
+    const nameInput = document.getElementById("nameInput");
+    const listEl = document.getElementById("list");
+
+    addForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const name = nameInput.value.trim();
+      if (!name) return;
+      await addDoc(colRef, { name, createdAt: Date.now() });
+      nameInput.value = "";
+    });
+
+    const q = query(colRef, orderBy("createdAt", "desc"));
+    onSnapshot(q, (snap) => {
+      listEl.innerHTML = "";
+      snap.forEach((d) => {
+        const li = document.createElement("li");
+        const span = document.createElement("span");
+        span.textContent = d.data().name ?? "";
+        const btn = document.createElement("button");
+        btn.className = "del";
+        btn.textContent = "삭제";
+        btn.onclick = () => deleteDoc(doc(db, "players", d.id));
+        li.appendChild(span);
+        li.appendChild(btn);
+        listEl.appendChild(li);
+      });
+    });
+  </script>
+</body>
+</html>
